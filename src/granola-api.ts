@@ -9,6 +9,9 @@ const GRANOLA_APP_SUPPORT_PATH = join(
   "Granola"
 );
 
+// Support for test mode via environment variable
+const TEST_MODE = process.env.GRANOLA_TEST_MODE === "true";
+
 export interface GranolaDocument {
   id: string;
   title?: string;
@@ -17,6 +20,10 @@ export interface GranolaDocument {
   created_at?: string;
   updated_at?: string;
   last_viewed_panel?: any;
+  type?: string;
+  notes?: any;
+  people?: any[];
+  google_calendar_event?: any;
   [key: string]: any;
 }
 
@@ -30,7 +37,44 @@ export class GranolaApiClient {
   private tokenExpiry: number = 0;
   private readonly apiUrl = "https://api.granola.ai/v2/get-documents";
 
+  // Mock data for test mode
+  private mockDocuments: GranolaDocument[] = [
+    {
+      id: "test-doc-1",
+      title: "Test Document 1",
+      type: "note",
+      markdown: "This is a test document with some content.",
+      notes: { type: "doc", content: null },
+      last_viewed_panel: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    {
+      id: "test-doc-2",
+      title: "Test Meeting",
+      type: "meeting",
+      markdown: "Meeting notes about the project",
+      notes: { type: "doc", content: null },
+      last_viewed_panel: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    {
+      id: "test-doc-3",
+      title: "Project Planning",
+      type: "note",
+      markdown: "Planning document with project roadmap",
+      notes: { type: "doc", content: null },
+      last_viewed_panel: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+  ];
+
   private loadCredentials(): string | null {
+    if (TEST_MODE) {
+      return "test-token";
+    }
     try {
       const credsPath = join(GRANOLA_APP_SUPPORT_PATH, "supabase.json");
       const fileContent = readFileSync(credsPath, "utf-8");
@@ -62,6 +106,10 @@ export class GranolaApiClient {
     limit: number = 100,
     offset: number = 0
   ): Promise<GranolaDocument[]> {
+    if (TEST_MODE) {
+      return this.mockDocuments.slice(offset, offset + limit);
+    }
+
     const token = this.getAccessToken();
     if (!token) {
       throw new Error("Failed to load Granola credentials");
@@ -103,6 +151,10 @@ export class GranolaApiClient {
   }
 
   async getAllDocuments(): Promise<GranolaDocument[]> {
+    if (TEST_MODE) {
+      return this.mockDocuments;
+    }
+
     const allDocs: GranolaDocument[] = [];
     let offset = 0;
     const limit = 100;
